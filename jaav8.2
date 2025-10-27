@@ -1,0 +1,198 @@
+/* ===========================================================
+   WEB APPLICATION USING SERVLETS AND JSP
+   PART B: DISPLAY EMPLOYEE RECORDS WITH JDBC AND SERVLET INTEGRATION
+   ===========================================================
+
+   OBJECTIVE:
+   To create a Java Servlet that integrates with a database using JDBC
+   and displays a list of employees with a search feature by Employee ID.
+
+   ===========================================================
+   DATABASE SETUP (MySQL)
+   ===========================================================
+
+   -- Step 1: Create Database
+   CREATE DATABASE companydb;
+
+   -- Step 2: Use Database
+   USE companydb;
+
+   -- Step 3: Create Employee Table
+   CREATE TABLE Employee (
+       EmpID INT PRIMARY KEY,
+       Name VARCHAR(50),
+       Salary DOUBLE
+   );
+
+   -- Step 4: Insert Sample Data
+   INSERT INTO Employee VALUES (101, 'John Doe', 55000);
+   INSERT INTO Employee VALUES (102, 'Jane Smith', 60000);
+   INSERT INTO Employee VALUES (103, 'Michael Brown', 52000);
+*/
+
+
+/* ===========================================================
+   1️⃣ employee.html (Search Form + View All)
+   ===========================================================
+*/
+
+<!-- File: employee.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Records</title>
+</head>
+<body style="font-family: Arial; text-align:center; background-color:#f4f4f4; padding:50px;">
+    <h2>Employee Records System</h2>
+
+    <!-- Search Employee by ID -->
+    <form action="employees" method="get" style="margin-bottom:20px;">
+        <label><b>Enter Employee ID:</b></label>
+        <input type="text" name="empid" placeholder="e.g. 101">
+        <input type="submit" value="Search">
+    </form>
+
+    <!-- View All Employees -->
+    <form action="employees" method="get">
+        <input type="hidden" name="view" value="all">
+        <input type="submit" value="View All Employees">
+    </form>
+</body>
+</html>
+
+
+
+
+/* ===========================================================
+   2️⃣ EmployeeServlet.java (JDBC + Servlet Logic)
+   ===========================================================
+*/
+
+package com.example;
+
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+
+    private static final String JDBC_URL = "jdbc:mysql://localhost:3306/companydb";
+    private static final String JDBC_USER = "root";       // your MySQL username
+    private static final String JDBC_PASS = "root";       // your MySQL password
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String empidParam = request.getParameter("empid");
+        String viewAll = request.getParameter("view");
+
+        out.println("<html><body style='font-family:Arial; text-align:center;'>");
+        out.println("<h2>Employee Records</h2>");
+
+        try {
+            // Load MySQL JDBC Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+            // Establish connection
+            Connection con = DriverManager.getConnection(JDBC_URL, JDBC_USER, JDBC_PASS);
+            Statement stmt = con.createStatement();
+            ResultSet rs;
+
+            if (empidParam != null && !empidParam.isEmpty()) {
+                // Search specific employee
+                int empid = Integer.parseInt(empidParam);
+                rs = stmt.executeQuery("SELECT * FROM Employee WHERE EmpID=" + empid);
+
+                if (rs.next()) {
+                    out.println("<h3>Employee Details:</h3>");
+                    out.println("<table border='1' align='center' cellpadding='10'>");
+                    out.println("<tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+                    out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>"
+                            + rs.getString("Name") + "</td><td>"
+                            + rs.getDouble("Salary") + "</td></tr>");
+                    out.println("</table>");
+                } else {
+                    out.println("<p style='color:red;'>No employee found with ID: " + empid + "</p>");
+                }
+
+            } else if ("all".equals(viewAll)) {
+                // Display all employees
+                rs = stmt.executeQuery("SELECT * FROM Employee");
+
+                out.println("<h3>All Employee Records:</h3>");
+                out.println("<table border='1' align='center' cellpadding='10'>");
+                out.println("<tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+
+                while (rs.next()) {
+                    out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>"
+                            + rs.getString("Name") + "</td><td>"
+                            + rs.getDouble("Salary") + "</td></tr>");
+                }
+
+                out.println("</table>");
+            } else {
+                out.println("<p style='color:blue;'>Use the form to search or view all employees.</p>");
+            }
+
+            con.close();
+
+        } catch (Exception e) {
+            out.println("<p style='color:red;'>Error: " + e.getMessage() + "</p>");
+            e.printStackTrace(out);
+        }
+
+        out.println("<br><br><a href='employee.html'>Back to Search</a>");
+        out.println("</body></html>");
+        out.close();
+    }
+}
+
+
+
+
+/* ===========================================================
+   3️⃣ web.xml (Servlet Configuration)
+   ===========================================================
+*/
+
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee
+                             https://jakarta.ee/xml/ns/jakartaee/web-app_5_0.xsd"
+         version="5.0">
+
+    <servlet>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <servlet-class>com.example.EmployeeServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <url-pattern>/employees</url-pattern>
+    </servlet-mapping>
+
+</web-app>
+
+
+
+
+
+
+
+/* ===========================================================
+   💡 CONCEPTS DEMONSTRATED
+   ===========================================================
+   ✅ Servlet & JDBC Integration
+   ✅ Database Connectivity using JDBC API
+   ✅ Dynamic HTML Table Generation using Java
+   ✅ Handling Query Parameters (Search Feature)
+   ✅ Displaying Filtered and Complete Views
+   ===========================================================
+*/
